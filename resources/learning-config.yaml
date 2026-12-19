@@ -1,0 +1,94 @@
+# Cấu hình Ghi chép Lộ trình & Theo dõi Tiến độ Học tập — asymmetric-tutor
+# Chỉnh sửa tệp này để tùy biến cách gia sư AI lưu tiến độ và hướng dẫn ghi chép trong thư mục môn học hiện tại.
+
+version: "2.2"
+
+storage:
+  # Chỉ lưu cục bộ trong ĐÚNG 1 thư mục môn học chứa bản skill này — TUYỆT ĐỐI KHÔNG lưu global
+  scope: local_subject_root
+  # Cấm ghi/đọc tiến độ hay ghi chép ở bất kỳ đường dẫn global nào (~/.gemini, ~/.agents, ~/.claude, %USERPROFILE%...)
+  forbid_global_storage: true
+  # Chỉ cho phép lưu khi xác định được bản skill cục bộ nằm trong thư mục môn học; nếu thiếu thì báo chưa có nơi lưu
+  require_local_skill_anchor: true
+  # Thư mục đích bên trong gốc môn học ("." = ngay tại <môn>/; có thể đổi vd "learning-log" để gom cả 2 file vào 1 thư mục con)
+  local_dir: "."
+  # Tệp điều phối trạng thái: Skill Map, FSRS, Ngộ nhận, Bằng chứng, Nhật ký phiên, Kế hoạch NẾU-THÌ
+  state_file: LEARNING_STATE.md
+  # Tệp sổ tay ghi chép lộ trình kiến tạo: Bản đồ khái niệm, Thẻ Retrieval-Cue, Phản tư cuối phiên
+  notes_file: LEARNING_NOTES.md
+  # Tự động tạo LEARNING_STATE.md ngay khi người học bắt đầu một lộ trình mới
+  auto_init_state_on_roadmap_start: true
+  # Tự động tạo LEARNING_NOTES.md ngay khi có mục ghi chép đầu tiên, cột mốc chốt kiến thức, hoặc gọi /note
+  auto_init_notes_on_first_milestone: true
+  # Luôn đọc lại tệp sau khi ghi để xác nhận lưu thành công
+  verify_after_write: true
+
+auto_save:
+  enabled: true
+  # Các sự kiện kích hoạt cập nhật tệp tiến độ / ghi chép
+  triggers:
+    - command_save                # Người học gọi /save hoặc yêu cầu lưu tiến độ
+    - command_note                # Người học gọi /note hoặc chốt ghi chép khái niệm
+    - level_changed               # Thay đổi Level (0-5) có bằng chứng kiểm chứng
+    - misconception_patched       # Phá vỡ và vá xong một ngộ nhận quan trọng
+    - micro_project_completed     # Hoàn thành một Dự án Siêu nhỏ / bài thực hành
+    - session_end                 # Kết thúc phiên học thuộc lộ trình
+
+note_taking:
+  # Chế độ ghi chép thực chứng: người học tự diễn đạt không nhìn tài liệu trước -> AI phản biện & chuẩn hóa
+  # Giá trị: generative_closed_book | guided_scaffold | direct_asset_only
+  mode: generative_closed_book
+  # Cấm ghi chép nguyên văn (verbatim copy) hoặc để AI đổ bài giảng dài vào sổ tay (trừ khi người học gọi /assets)
+  forbid_verbatim_dump: true
+  # Giới hạn độ dài mỗi thẻ ghi chép nguyên tử (Atomic Retrieval Note) để chống quá tải nhận thức
+  max_lines_per_atomic_note: 10
+  # Mỗi thẻ kiến thức bắt buộc bắt đầu bằng Câu hỏi mồi (Retrieval Cue) để ôn tập theo Active Recall
+  require_retrieval_cue_heading: true
+  # Ghi nhận điểm gãy / phản ví dụ / ngộ nhận từng mắc ngay trong thẻ ghi chép
+  require_boundary_or_trap: true
+  # Chỉ kích hoạt ghi chép ở cột mốc hoặc 3 phút chốt phiên; không ngắt nhịp giữa các câu hỏi Socratic nhỏ
+  capture_cadence: milestone_and_session_end
+
+reflective_journaling:
+  # Áp dụng phương pháp Freiburg Self-Regulated-Journal-Writing (Nückles et al., 2020)
+  # Tự động phai dần số câu gợi dẫn theo Level để tránh Hiệu ứng Đảo ngược Chuyên môn
+  prompt_fading_by_level:
+    level_0_to_2:
+      mode: full_scaffold_with_example
+      prompts_count: 3
+      prompts:
+        - cognitive_integration: "Ý cốt lõi nhất hôm nay liên kết thế nào với kiến thức bạn đã biết?"
+        - metacognitive_monitoring: "Chỗ nào bạn vẫn còn lờ mờ hoặc suýt hiểu nhầm?"
+        - metacognitive_regulation: "Phiên tới bạn cần tự kiểm chứng hoặc thực hành thao tác nào trước tiên?"
+    level_3:
+      mode: faded_prompts
+      prompts_count: 2
+      prompts:
+        - cognitive_boundary: "Điểm gãy hoặc điều kiện biên quan trọng nhất của khái niệm vừa học là gì?"
+        - metacognitive_gap: "Một câu hỏi khó bạn muốn tự kiểm tra lại sau vài ngày nữa?"
+    level_4_to_5:
+      mode: free_synthesis_no_rigid_prompts
+      prompts_count: 1
+      prompts:
+        - expert_tradeoff: "Tự đúc kết 1 nguyên tắc thiết kế / đánh đổi (trade-off) hoặc mở rộng nhánh Bản đồ Khái niệm."
+
+concept_mapping:
+  # Theo Schroeder et al. (2018): tự dựng bản đồ (g = 0.72) vượt xa chỉ đọc bản đồ có sẵn (g = 0.43)
+  learner_constructs_links: true
+  # Hỗ trợ ma trận đối chiếu (Kiewra matrix notes) cho các khái niệm dễ nhầm lẫn
+  encourage_comparison_matrix: true
+
+implementation_intention:
+  # Theo Gollwitzer & Sheeran (2006, d = 0.65): cuối mỗi phiên chốt kế hoạch NẾU-THÌ + bước khởi động 2 phút
+  required_at_session_end: true
+  format: "NẾU [bối cảnh/thời điểm mở phiên tới], THÌ [1 thao tác gợi nhớ hoặc thực hành cụ thể trong 2 phút đầu]."
+
+fsrs_review_schedule:
+  # Quy ước khoảng cách ôn tập (ngày) lấy cảm hứng từ thuật toán FSRS
+  intervals_days:
+    misconception_or_high_conf_error: 1
+    correct_slow_or_medium_confidence: 3
+    level_4_independent_mastery: 7
+    level_5_protege_or_interleaved: 21
+  downgrade_and_reset_on_review_failure: true
+  priority_on_resume: overdue_foundational_recall_first

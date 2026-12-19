@@ -1,0 +1,13 @@
+# Không bao giờ đẩy dữ liệu học tập cá nhân vào repo skill dùng chung
+LEARNING_STATE.md
+LEARNING_NOTES.md
+*LEARNING_STATE*.md
+*LEARNING_NOTES*.md
+
+# Tệp rác hệ điều hành & editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+*.swp
